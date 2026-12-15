@@ -1,8 +1,8 @@
-//! Wear_NSFW — Standalone drop-in NSFW add-on mod for Villain Wear / PengVIn.
+//! NSFWear — Standalone drop-in NSFW add-on mod for Villain Wear / PengVIn.
 //!
 //! Copyright (c) 2026 Villain (https://github.com/Villain-GH) — GPL-3.0-or-later.
 //!
-//! Install: drop the `Wear_NSFW/` folder (`mod.toml` + `libwear_nsfw.so`) into PengVIn's `/mods`
+//! Install: drop the `NSFWear/` folder (`mod.toml` + `libnsfwear.so`) into PengVIn's `/mods`
 //! (or `/mods/plugins`) folder. Remove the folder to return Villain Wear to 100% SFW.
 
 pub mod abi;
@@ -17,7 +17,7 @@ use crate::abi::{WEAR_ADDON_ABI_VERSION, WearAddonHost};
 
 #[used]
 pub static WEAR_NSFW_ATTRIBUTION: &[u8] =
-    b"Wear_NSFW (Villain Wear NSFW Add-on) - Copyright (c) 2026 Villain (https://github.com/Villain-GH) - GPL-3.0-or-later.\0";
+    b"NSFWear (Villain Wear NSFW Add-on) - Copyright (c) 2026 Villain (https://github.com/Villain-GH) - GPL-3.0-or-later.\0";
 
 /// Binary-compatible mirror of `pengvin_mod::Host` (PengVIn `pengvin_mod_v1` ABI).
 #[repr(C)]
@@ -50,7 +50,7 @@ pub unsafe extern "C" fn pengvin_mod_v1(
     _install: *mut c_void,
     _callbacks: *mut c_void,
 ) -> bool {
-    host.log("Wear_NSFW 1.0.0 loaded — Villain Wear NSFW Add-on by Villain (https://github.com/Villain-GH)");
+    host.log("NSFWear 1.0.0 loaded — Villain Wear NSFW Add-on by Villain (https://github.com/Villain-GH)");
     true
 }
 
@@ -114,7 +114,7 @@ pub unsafe extern "C" fn villain_wear_addon_v1(
     let _ = (host.register_panel)(&vulva_panel);
 
     let msg = format!(
-        "Wear_NSFW: registered NSFW tab (27 layers + 2 presets), 12 BC7 shaders, 2 customizers ({dir_display})"
+        "NSFWear: registered NSFW tab (27 layers + 2 presets), 12 BC7 shaders, 2 customizers ({dir_display})"
     );
     (host.log)(msg.as_ptr(), msg.len());
     true

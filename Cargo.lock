@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "wear-nsfw"
+name = "nsfwear"
 version = "1.0.0"
