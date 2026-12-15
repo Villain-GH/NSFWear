@@ -1,0 +1,17 @@
+[package]
+name = "wear-nsfw"
+version = "1.0.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+authors = ["Villain (https://github.com/Villain-GH)"]
+description = "Wear_NSFW — standalone drop-in NSFW add-on mod for Villain Wear / PengVIn by Villain (Villain-GH)"
+
+[lib]
+name = "wear_nsfw"
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true
+codegen-units = 1
