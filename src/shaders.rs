@@ -78,6 +78,8 @@ pub const VULVA_V_MAX: f32 = 0.232;
 static AREOLA_FEMALE: Mutex<Option<AreolaStyle>> = Mutex::new(None);
 static AREOLA_MALE: Mutex<Option<AreolaStyle>> = Mutex::new(None);
 static VULVA_ACTIVE: Mutex<Option<VulvaStyle>> = Mutex::new(None);
+/// The worn vulva shape (its variation) as Villain Wear last reported it; 0 = not reported (older Villain Wear).
+static VULVA_SHAPE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 #[cfg(test)]
 pub(crate) static TEST_SHADER_LOCK: Mutex<()> = Mutex::new(());
 
@@ -324,6 +326,11 @@ pub extern "C" fn patch_vulva_bc7(
     if rgba_ptr.is_null() || w == 0 || h == 0 {
         return;
     }
+    // The lip regions are measured on Shape A; Shapes B-D put their lips elsewhere on the same sheet, so painting
+    // them there lands on bare skin (owner 12-18). Until their regions are measured, those shapes keep stock lips.
+    if !paints_shape(VULVA_SHAPE.load(std::sync::atomic::Ordering::Relaxed)) {
+        return;
+    }
     let style = *VULVA_ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
     let Some(style) = style.filter(|s| s.opacity > 0) else { return };
     let rgba = unsafe { std::slice::from_raw_parts_mut(rgba_ptr.cast::<[u8; 4]>(), w * h) };
@@ -363,6 +370,26 @@ pub fn set_areola_male(style: Option<AreolaStyle>, host: Option<&WearAddonHost>)
     drop(g);
     if let Some(h) = host {
         let _ = (h.bump_bc7)(MALE_NIPPLE_HASH);
+    }
+    true
+}
+
+/// Whether the lip colour is painted for this worn shape (0 = unknown: an older Villain Wear, paint as before).
+pub fn paints_shape(shape: u32) -> bool {
+    shape == 0 || shape == crate::layers::DEFAULT_VAR
+}
+
+/// Records the worn vulva shape; repaints the sheets when that changes whether the lips are painted.
+pub fn set_vulva_shape(shape: Option<u32>, host: Option<&WearAddonHost>) -> bool {
+    let Some(shape) = shape else { return false };
+    let old = VULVA_SHAPE.swap(shape, std::sync::atomic::Ordering::Relaxed);
+    if old == shape || paints_shape(old) == paints_shape(shape) {
+        return false;
+    }
+    if let Some(h) = host {
+        for &hash in &VULVA_HASHES {
+            let _ = (h.bump_bc7)(hash);
+        }
     }
     true
 }

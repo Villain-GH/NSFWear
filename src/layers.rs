@@ -514,6 +514,16 @@ pub fn resolve_skin_item_rust(
     }
 }
 
+/// The vulva shape the body wears: the variation of its live skin child, or Shape A when only the stock item is worn.
+/// None when no vulva layer is worn.
+pub fn worn_vulva_shape(worn: &[u32], live: &[LiveSkinEntry]) -> Option<u32> {
+    let child = live.iter().find(|l| l.base == VULVA_ID && l.child_id != 0 && worn.contains(&l.child_id));
+    match child {
+        Some(l) => Some(if l.var == 0 { DEFAULT_VAR } else { l.var }),
+        None => worn.contains(&VULVA_ID).then_some(DEFAULT_VAR),
+    }
+}
+
 pub fn worn_satisfies_item_rust(worn: &[u32], item: u32, live_skins: &[LiveSkinEntry]) -> bool {
     if let Some(colour) = fixed_nipple_colour(item) {
         if colour == LUCIA_NIPPLE_COLOUR && worn.contains(&NIPPLES_ID) {
@@ -971,7 +981,19 @@ mod tests {
             child_id: 0xfffb_3005,
         }];
         assert!(worn_satisfies_item_rust(&[0xfffb_3005], PENIS_EXT_DEEP, &live));
+
         assert!(!worn_satisfies_item_rust(&[0x1111], PENIS_EXT_DEEP, &live));
+    }
+
+    #[test]
+    fn worn_vulva_shape_follows_the_live_child() {
+        let child = |var, id| LiveSkinEntry { base: VULVA_ID, var, drawable: 0, colour: 0, normal: 0, h4c: 0, child_id: id };
+        assert_eq!(worn_vulva_shape(&[1, 2], &[]), None);
+        assert_eq!(worn_vulva_shape(&[VULVA_ID], &[]), Some(DEFAULT_VAR));
+        assert_eq!(worn_vulva_shape(&[0xfffb_3007], &[child(0x9d90_363b, 0xfffb_3007)]), Some(0x9d90_363b));
+        assert_eq!(worn_vulva_shape(&[VULVA_ID], &[child(0x9d90_363b, 0xfffb_3007)]), Some(DEFAULT_VAR), "a child not worn does not count");
+        assert!(crate::shaders::paints_shape(DEFAULT_VAR) && crate::shaders::paints_shape(0));
+        assert!(!crate::shaders::paints_shape(0x9d90_363b));
     }
 
     #[test]

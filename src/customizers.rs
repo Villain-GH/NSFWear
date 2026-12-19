@@ -44,7 +44,7 @@ pub fn init_host(host: WearAddonHost, data_dir: Option<PathBuf>) {
     configure_initial();
 }
 
-fn host_ref() -> Option<&'static WearAddonHost> {
+pub(crate) fn host_ref() -> Option<&'static WearAddonHost> {
     HOST.get()
 }
 

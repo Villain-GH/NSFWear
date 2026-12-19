@@ -189,3 +189,22 @@ mod tests {
         );
     }
 }
+
+/// Villain Wear's worn-item update (`villain_wear_addon_worn_v1`): what the body on screen wears and the live skin
+/// children, so the lip colour follows the worn vulva shape.
+///
+/// # Safety
+/// `worn_ptr`/`live_ptr` point at `worn_len`/`live_len` valid entries for the duration of the call (or are null).
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn villain_wear_addon_worn_v1(
+    _model: u64,
+    worn_ptr: *const u32,
+    worn_len: usize,
+    live_ptr: *const abi::LiveSkinEntry,
+    live_len: usize,
+) {
+    let worn: &[u32] = if worn_ptr.is_null() { &[] } else { unsafe { std::slice::from_raw_parts(worn_ptr, worn_len) } };
+    let live: &[abi::LiveSkinEntry] =
+        if live_ptr.is_null() { &[] } else { unsafe { std::slice::from_raw_parts(live_ptr, live_len) } };
+    shaders::set_vulva_shape(layers::worn_vulva_shape(worn, live), customizers::host_ref());
+}
