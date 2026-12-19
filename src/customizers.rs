@@ -21,28 +21,28 @@ pub const VULVA_DEFAULT: PanelValue = PanelValue { rgb: [0xbc, 0x6a, 0x6e], slid
 
 pub static AREOLA_PRESETS: [SwatchPreset; 10] = [
     SwatchPreset { name: StrSlice::from_str("Soft Pink"), rgb: [0xd6, 0x8e, 0x8a] },
-    SwatchPreset { name: StrSlice::from_str("Rose"), rgb: [0xc4, 0x6e, 0x70] },
     SwatchPreset { name: StrSlice::from_str("Peach"), rgb: [0xd4, 0x8c, 0x72] },
-    SwatchPreset { name: StrSlice::from_str("Dusty Rose"), rgb: [0xb0, 0x6c, 0x68] },
     SwatchPreset { name: StrSlice::from_str("Warm Tan"), rgb: [0xb6, 0x78, 0x5c] },
+    SwatchPreset { name: StrSlice::from_str("Rose"), rgb: [0xc4, 0x6e, 0x70] },
+    SwatchPreset { name: StrSlice::from_str("Dusty Rose"), rgb: [0xb0, 0x6c, 0x68] },
     SwatchPreset { name: StrSlice::from_str("Caramel"), rgb: [0x9e, 0x62, 0x48] },
     SwatchPreset { name: StrSlice::from_str("Terracotta"), rgb: [0x96, 0x50, 0x42] },
     SwatchPreset { name: StrSlice::from_str("Cocoa"), rgb: [0x6e, 0x42, 0x34] },
-    SwatchPreset { name: StrSlice::from_str("Espresso"), rgb: [0x4c, 0x2c, 0x24] },
     SwatchPreset { name: StrSlice::from_str("Deep Berry"), rgb: [0x7e, 0x36, 0x44] },
+    SwatchPreset { name: StrSlice::from_str("Espresso"), rgb: [0x4c, 0x2c, 0x24] },
 ];
 
 pub static VULVA_PRESETS: [SwatchPreset; 10] = [
     SwatchPreset { name: StrSlice::from_str("Soft Pink"), rgb: [0xd8, 0x8c, 0x8e] },
-    SwatchPreset { name: StrSlice::from_str("Rose Petal"), rgb: [0xc4, 0x6c, 0x74] },
     SwatchPreset { name: StrSlice::from_str("Warm Peach"), rgb: [0xd2, 0x8a, 0x76] },
+    SwatchPreset { name: StrSlice::from_str("Warm Coral"), rgb: [0xc8, 0x74, 0x66] },
+    SwatchPreset { name: StrSlice::from_str("Rose Petal"), rgb: [0xc4, 0x6c, 0x74] },
     SwatchPreset { name: StrSlice::from_str("Dusty Rose"), rgb: [0xb2, 0x6a, 0x6e] },
     SwatchPreset { name: StrSlice::from_str("Mauve"), rgb: [0x9e, 0x5c, 0x6c] },
-    SwatchPreset { name: StrSlice::from_str("Warm Coral"), rgb: [0xc8, 0x74, 0x66] },
     SwatchPreset { name: StrSlice::from_str("Terracotta"), rgb: [0x96, 0x52, 0x48] },
+    SwatchPreset { name: StrSlice::from_str("Berry"), rgb: [0x8a, 0x3a, 0x4e] },
     SwatchPreset { name: StrSlice::from_str("Cocoa"), rgb: [0x6e, 0x42, 0x38] },
     SwatchPreset { name: StrSlice::from_str("Deep Plum"), rgb: [0x6a, 0x36, 0x46] },
-    SwatchPreset { name: StrSlice::from_str("Berry"), rgb: [0x8a, 0x3a, 0x4e] },
 ];
 
 static HOST: OnceLock<WearAddonHost> = OnceLock::new();
