@@ -48,7 +48,7 @@ pub(crate) fn host_ref() -> Option<&'static WearAddonHost> {
     HOST.get()
 }
 
-fn log_line(msg: &str) {
+pub(crate) fn log_line(msg: &str) {
     if let Some(h) = host_ref() {
         (h.log)(msg.as_ptr(), msg.len());
     }

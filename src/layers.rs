@@ -391,6 +391,18 @@ pub fn fit_anchor(id: u32) -> u32 {
     virtual_pair(id).map_or(id, |(b, _)| b)
 }
 
+/// Logs the body's lower skin texture once per (card, texture) when a "Match Body" penis card resolves: the cards
+/// still show Jason's own tone because no table maps body skin to penis texture yet, and this records the pairs.
+fn note_match_body_skin(item: u32, lower: u64) {
+    static SEEN: std::sync::Mutex<Vec<(u32, u64)>> = std::sync::Mutex::new(Vec::new());
+    let mut g = SEEN.lock().unwrap_or_else(|e| e.into_inner());
+    if g.contains(&(item, lower)) {
+        return;
+    }
+    g.push((item, lower));
+    crate::customizers::log_line(&format!("NSFWear: match-body card {item:08x} on lower skin colour {lower:016x}"));
+}
+
 pub fn resolve_skin_item_rust(
     item: u32,
     var: u32,
@@ -432,6 +444,9 @@ pub fn resolve_skin_item_rust(
                 };
             }
             return SkinResolution::default();
+        }
+        if fixed_colour.is_none() {
+            note_match_body_skin(item, lower_skin.colour);
         }
         let colour = fixed_colour.unwrap_or(JASON_PENIS_COLOUR);
         return SkinResolution {
