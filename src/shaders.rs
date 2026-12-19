@@ -78,6 +78,83 @@ pub const VULVA_V_MAX: f32 = 0.232;
 static AREOLA_FEMALE: Mutex<Option<AreolaStyle>> = Mutex::new(None);
 static AREOLA_MALE: Mutex<Option<AreolaStyle>> = Mutex::new(None);
 static VULVA_ACTIVE: Mutex<Option<VulvaStyle>> = Mutex::new(None);
+
+/// Penis skin tone (owner 12-18): the whole penis sheet is recoloured toward `rgb`, keeping its own shading.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PenisStyle {
+    pub rgb: [u8; 3],
+    pub opacity: u8,
+    pub brightness: u8,
+    pub shading: u8,
+}
+
+static PENIS_ACTIVE: Mutex<Option<PenisStyle>> = Mutex::new(None);
+
+/// Every penis colour sheet a card or saved look can wear (Jason's own tone and the game's other tones).
+pub const PENIS_HASHES: [u64; 6] = [
+    0xbce4_d91d_a236_89c7,
+    0x0a5e_0ae4_e524_948b,
+    0xd275_9993_9e20_342f,
+    0x270a_1487_560e_55ce,
+    0x3559_8434_4645_41b0,
+    0x4642_4e1f_6976_5c64,
+];
+
+/// Recolours a penis sheet toward `style.rgb`: each texel keeps its luminance detail (relative to mid grey, scaled by
+/// Shading), so creases and the head stay shaded; Brightness scales the result, Intensity blends it over the stock tone.
+pub fn recolour_penis(rgba: &mut [[u8; 4]], style: PenisStyle) {
+    if style.opacity == 0 {
+        return;
+    }
+    let alpha = f32::from(style.opacity.min(100)) / 100.0;
+    let bright = 0.70 + 0.60 * f32::from(style.brightness.min(100)) / 100.0;
+    let shading = 2.0 * f32::from(style.shading.min(100)) / 100.0;
+    let target = [f32::from(style.rgb[0]), f32::from(style.rgb[1]), f32::from(style.rgb[2])];
+    for px in rgba.iter_mut() {
+        let orig = rgb_of(px);
+        let detail = (luma(orig).max(1.0) / 128.0).powf(shading).clamp(0.25, 2.0);
+        let painted = [target[0] * bright * detail, target[1] * bright * detail, target[2] * bright * detail];
+        let out = mix(orig, painted, alpha);
+        for k in 0..3 {
+            px[k] = out[k].round().clamp(0.0, 255.0) as u8;
+        }
+    }
+}
+
+pub extern "C" fn patch_penis_bc7(
+    rgba_ptr: *mut u8,
+    w: usize,
+    h: usize,
+    _y0: usize,
+    _uv_w: usize,
+    _uv_h: usize,
+    _name_hash: u64,
+    _user_data: usize,
+) {
+    if rgba_ptr.is_null() || w == 0 || h == 0 {
+        return;
+    }
+    let style = *PENIS_ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(style) = style.filter(|s| s.opacity > 0) else { return };
+    let rgba = unsafe { std::slice::from_raw_parts_mut(rgba_ptr.cast::<[u8; 4]>(), w * h) };
+    recolour_penis(rgba, style);
+}
+
+/// Sets the penis tone and repaints its sheets when it changed.
+pub fn set_penis(style: Option<PenisStyle>, host: Option<&WearAddonHost>) -> bool {
+    let mut g = PENIS_ACTIVE.lock().unwrap_or_else(|e| e.into_inner());
+    if *g == style {
+        return false;
+    }
+    *g = style;
+    drop(g);
+    if let Some(h) = host {
+        for &hash in &PENIS_HASHES {
+            let _ = (h.bump_bc7)(hash);
+        }
+    }
+    true
+}
 /// The worn vulva shape (its variation) as Villain Wear last reported it; 0 = not reported (older Villain Wear).
 static VULVA_SHAPE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 #[cfg(test)]
@@ -341,6 +418,9 @@ pub fn register_all(host: &WearAddonHost) {
     for &hash in &NIPPLE_HASHES {
         (host.register_bc7)(hash, AREOLA_V_MIN, AREOLA_V_MAX, patch_areola_bc7, 0);
     }
+    for &hash in &PENIS_HASHES {
+        (host.register_bc7)(hash, 0.0, 1.0, patch_penis_bc7, 0);
+    }
     for &hash in &VULVA_HASHES {
         (host.register_bc7)(hash, VULVA_V_MIN, VULVA_V_MAX, patch_vulva_bc7, 0);
     }
@@ -412,6 +492,16 @@ pub fn set_vulva(style: Option<VulvaStyle>, host: Option<&WearAddonHost>) -> boo
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn recolour_penis_moves_toward_the_tone_and_keeps_shading() {
+        let mut px = vec![[200u8, 150, 130, 255], [100, 75, 65, 255]];
+        recolour_penis(&mut px, PenisStyle { rgb: [0x60, 0x40, 0x30], opacity: 100, brightness: 50, shading: 50 });
+        assert!(px[0][0] < 200 && px[0][0] > px[1][0], "darker tone, lighter texel stays lighter");
+        let mut off = vec![[200u8, 150, 130, 255]];
+        recolour_penis(&mut off, PenisStyle { rgb: [0, 0, 0], opacity: 0, brightness: 50, shading: 50 });
+        assert_eq!(off[0], [200, 150, 130, 255], "intensity 0 leaves the stock tone");
+    }
 
     #[test]
     fn recolour_areola_paints_both_centres_and_keeps_far_skin() {

@@ -103,7 +103,7 @@ pub unsafe extern "C" fn villain_wear_addon_v1(
         layers::VULVA_SHADERS.len(),
     );
 
-    // 4. Register the NSFW tab (categories, 27 layers + 2 presets, strip rules, gate, skin resolver).
+    // 4. Register the NSFW tab (categories, 20 layers + 2 presets, strip rules, gate, skin resolver).
     let tab = layers::tab_desc();
     (host.register_tab)(&tab);
 
@@ -112,9 +112,11 @@ pub unsafe extern "C" fn villain_wear_addon_v1(
     let _ = (host.register_panel)(&areola_panel);
     let vulva_panel = customizers::vulva_panel_desc();
     let _ = (host.register_panel)(&vulva_panel);
+    let penis_panel = customizers::penis_panel_desc();
+    let _ = (host.register_panel)(&penis_panel);
 
     let msg = format!(
-        "NSFWear: registered NSFW tab (27 layers + 2 presets), 12 BC7 shaders, 2 customizers ({dir_display})"
+        "NSFWear: registered NSFW tab (20 layers + 2 presets), 18 BC7 shaders, 3 customizers ({dir_display})"
     );
     (host.log)(msg.as_ptr(), msg.len());
     true
@@ -180,12 +182,12 @@ mod tests {
         };
         let ok = unsafe { villain_wear_addon_v1(&host, std::ptr::null()) };
         assert!(ok);
-        assert_eq!(RECORDED_BC7.lock().unwrap().len(), 12);
+        assert_eq!(RECORDED_BC7.lock().unwrap().len(), 18);
         assert_eq!(*RECORDED_NEUT.lock().unwrap(), vec![layers::VULVA_MAT_KEY]);
         assert_eq!(*RECORDED_TABS.lock().unwrap(), vec!["NSFW".to_string()]);
         assert_eq!(
             *RECORDED_PANELS.lock().unwrap(),
-            vec!["Areola".to_string(), "Vulva Lips".to_string()]
+            vec!["Areola".to_string(), "Vulva Lips".to_string(), "Penis Tone".to_string()]
         );
     }
 }

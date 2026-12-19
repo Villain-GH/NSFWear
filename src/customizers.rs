@@ -15,6 +15,22 @@ use crate::shaders::{self, AreolaStyle, VulvaStyle};
 
 pub const AREOLA_FILE: &str = "villain-wear-areola.txt";
 pub const VULVA_FILE: &str = "villain-wear-vulva.txt";
+pub const PENIS_FILE: &str = "villain-wear-penis.txt";
+pub const PENIS_DEFAULT: PanelValue = PanelValue { rgb: [0xc0, 0x8c, 0x74], sliders: [80, 50, 50] };
+
+/// Skin tones for the penis, light to dark (owner 12-18: one swatch row, the shape cards carry no tone).
+pub static SKIN_PRESETS: [SwatchPreset; 10] = [
+    SwatchPreset { name: StrSlice::from_str("Porcelain"), rgb: [0xf0, 0xd0, 0xbc] },
+    SwatchPreset { name: StrSlice::from_str("Fair"), rgb: [0xe4, 0xbc, 0xa2] },
+    SwatchPreset { name: StrSlice::from_str("Light"), rgb: [0xd8, 0xa8, 0x8c] },
+    SwatchPreset { name: StrSlice::from_str("Warm Beige"), rgb: [0xc8, 0x96, 0x78] },
+    SwatchPreset { name: StrSlice::from_str("Medium"), rgb: [0xb8, 0x84, 0x66] },
+    SwatchPreset { name: StrSlice::from_str("Olive"), rgb: [0xa0, 0x76, 0x56] },
+    SwatchPreset { name: StrSlice::from_str("Tan"), rgb: [0x8c, 0x62, 0x46] },
+    SwatchPreset { name: StrSlice::from_str("Brown"), rgb: [0x70, 0x4c, 0x36] },
+    SwatchPreset { name: StrSlice::from_str("Dark Brown"), rgb: [0x56, 0x3a, 0x2a] },
+    SwatchPreset { name: StrSlice::from_str("Deep"), rgb: [0x3e, 0x2a, 0x20] },
+];
 
 pub const AREOLA_DEFAULT: PanelValue = PanelValue { rgb: [0xb4, 0x6c, 0x62], sliders: [45, 65, 40] };
 pub const VULVA_DEFAULT: PanelValue = PanelValue { rgb: [0xbc, 0x6a, 0x6e], sliders: [50, 65, 45] };
@@ -60,6 +76,55 @@ fn beside(name: &str) -> Option<PathBuf> {
 
 fn to_areola_style(v: PanelValue) -> AreolaStyle {
     AreolaStyle { rgb: v.rgb, size: v.sliders[0], opacity: v.sliders[1], tip: v.sliders[2] }
+}
+
+fn to_penis_style(v: PanelValue) -> shaders::PenisStyle {
+    shaders::PenisStyle { rgb: v.rgb, opacity: v.sliders[0], brightness: v.sliders[1], shading: v.sliders[2] }
+}
+
+pub fn parse_penis_book(text: &str) -> Vec<(u64, PanelValue)> {
+    let mut out: Vec<(u64, PanelValue)> = Vec::new();
+    for line in text.lines() {
+        let f: Vec<&str> = line.split('#').next().unwrap_or("").split_whitespace().collect();
+        if f.len() < 3 || f[0] != "penis" {
+            continue;
+        }
+        let model = match f[1].to_ascii_lowercase().as_str() {
+            "jason" => Some(JASON_KEY),
+            w => u64::from_str_radix(w.trim_start_matches("0x"), 16).ok().filter(|m| *m != 0),
+        };
+        let rgb = u32::from_str_radix(f[2], 16).ok().filter(|_| f[2].len() == 6);
+        let s = |i: usize, d: u8| f.get(i).and_then(|s| s.parse::<u8>().ok()).unwrap_or(d).min(100);
+        if let (Some(m), Some(v)) = (model, rgb) {
+            out.retain(|e| e.0 != m);
+            out.push((m, PanelValue { rgb: [(v >> 16) as u8, (v >> 8) as u8, v as u8], sliders: [s(3, 80), s(4, 50), s(5, 50)] }));
+        }
+    }
+    out
+}
+
+pub fn format_penis_book(book: &[(u64, PanelValue)]) -> String {
+    let mut out = String::from(
+        "# Villain Wear penis skin tone per character model (texture override)\n\
+         # format: penis <model key hex> <rrggbb> <intensity 0..100> <brightness 0..100> <shading 0..100>\n",
+    );
+    for (m, s) in book {
+        let [r, g, b] = s.rgb;
+        out.push_str(&format!("penis {m:016x} {r:02x}{g:02x}{b:02x} {} {} {}\n", s.sliders[0], s.sliders[1], s.sliders[2]));
+    }
+    out
+}
+
+fn read_penis_book() -> Vec<(u64, PanelValue)> {
+    let Some(p) = beside(PENIS_FILE) else { return Vec::new() };
+    std::fs::read_to_string(p).map(|t| parse_penis_book(&t)).unwrap_or_default()
+}
+
+fn write_penis_book(book: &[(u64, PanelValue)]) {
+    let Some(p) = beside(PENIS_FILE) else { return };
+    if let Err(e) = std::fs::write(&p, format_penis_book(book)) {
+        log_line(&format!("penis_colour: {PENIS_FILE} not written ({e})"));
+    }
 }
 
 fn to_vulva_style(v: PanelValue) -> VulvaStyle {
@@ -182,6 +247,7 @@ fn write_vulva_book(book: &[(u64, PanelValue)]) {
 }
 
 fn configure_initial() {
+    shaders::set_penis(entry_of(&read_penis_book(), JASON_KEY).map(to_penis_style), host_ref());
     let ar_book = read_areola_book();
     shaders::set_areola_female(entry_of(&ar_book, LUCIA_KEY).map(to_areola_style), host_ref());
     shaders::set_areola_male(entry_of(&ar_book, JASON_KEY).map(to_areola_style), host_ref());
@@ -471,6 +537,110 @@ pub extern "C" fn vulva_on_live_model_changed(player_model: u64, force_reset: bo
     apply_vulva(entry_of(&read_vulva_book(), player_model));
 }
 
+// ------------------------------------------------------------------------------------------------ Penis lifecycle
+
+static PE_LAST_MODEL: AtomicU64 = AtomicU64::new(0);
+static PE_SHOWN: Mutex<Option<PanelValue>> = Mutex::new(None);
+static PE_LAST_AT: Mutex<Option<Instant>> = Mutex::new(None);
+
+fn apply_penis(val: Option<PanelValue>) {
+    shaders::set_penis(val.map(to_penis_style), host_ref());
+}
+
+pub extern "C" fn penis_on_menu_tick(
+    target_model: u64,
+    _is_female: bool,
+    tex_enabled: bool,
+    ui_has_value: bool,
+    ui_value: PanelValue,
+    ui_has_hover: bool,
+    ui_hover: PanelValue,
+    out: *mut PanelTickOut,
+) {
+    // the sheets are Jason's (and any male wearing them): the panel edits Jason's book entry
+    let available = target_model == JASON_KEY;
+    let mut res = PanelTickOut { available, ..PanelTickOut::default() };
+    if available {
+        if PE_LAST_MODEL.swap(target_model, Relaxed) != target_model {
+            let loaded = entry_of(&read_penis_book(), target_model);
+            res.sync_ui = true;
+            res.loaded_has_value = loaded.is_some();
+            res.loaded_value = loaded.unwrap_or_default();
+            *PE_SHOWN.lock().unwrap_or_else(|e| e.into_inner()) = loaded;
+            if tex_enabled {
+                apply_penis(loaded);
+            }
+        }
+        let want = if ui_has_hover { Some(ui_hover) } else if ui_has_value { Some(ui_value) } else { None };
+        let shown = *PE_SHOWN.lock().unwrap_or_else(|e| e.into_inner());
+        let due = PE_LAST_AT.lock().map_or(true, |mut t| {
+            let ok = !t.is_some_and(|at| at.elapsed() < Duration::from_millis(100));
+            if ok {
+                *t = Some(Instant::now());
+            }
+            ok
+        });
+        if tex_enabled && want != shown && due {
+            *PE_SHOWN.lock().unwrap_or_else(|e| e.into_inner()) = want;
+            apply_penis(want);
+        }
+    } else if target_model == 0 {
+        PE_LAST_MODEL.store(0, Relaxed);
+    }
+    if !out.is_null() {
+        unsafe { out.write(res) };
+    }
+}
+
+pub extern "C" fn penis_on_wear_save(model: u64, has_value: bool, value: PanelValue) {
+    let model = if model != 0 { model } else { PE_LAST_MODEL.load(Relaxed) };
+    if model != JASON_KEY {
+        return;
+    }
+    let val = has_value.then_some(value);
+    let mut book = read_penis_book();
+    book.retain(|e| e.0 != model);
+    if let Some(s) = val {
+        book.push((model, s));
+    }
+    write_penis_book(&book);
+    *PE_SHOWN.lock().unwrap_or_else(|e| e.into_inner()) = val;
+    apply_penis(val);
+}
+
+pub extern "C" fn penis_on_menu_closed(_player_model: u64) {
+    PE_LAST_MODEL.store(0, Relaxed);
+    let shown = entry_of(&read_penis_book(), JASON_KEY);
+    apply_penis(shown);
+    *PE_SHOWN.lock().unwrap_or_else(|e| e.into_inner()) = shown;
+}
+
+pub extern "C" fn penis_on_live_model_changed(_player_model: u64, _force_reset: bool) {}
+
+pub fn penis_panel_desc() -> PanelDesc {
+    PanelDesc {
+        tab_name: StrSlice::from_str("NSFW"),
+        chip_name: StrSlice::from_str("Penis Tone"),
+        camera_view: VIEW_PELVIS_CLOSE,
+        allow_male_opt_in: false,
+        default_hue: 20.0,
+        default_value: PENIS_DEFAULT,
+        swatch_header: StrSlice::from_str("Skin Tone"),
+        presets: SKIN_PRESETS.as_ptr(),
+        presets_len: SKIN_PRESETS.len(),
+        sliders: [StrSlice::from_str("Intensity"), StrSlice::from_str("Brightness"), StrSlice::from_str("Shading")],
+        disabled_msg: StrSlice::from_str("Penis tone requires texture_override = on"),
+        unavailable_msg: StrSlice::from_str("Penis tone is available on Jason"),
+        active_label: StrSlice::from_str("Custom Penis Tone"),
+        idle_hint: StrSlice::from_str("Pick a swatch, colour wheel, or slider to set the skin tone"),
+        male_gate_label: StrSlice::EMPTY,
+        on_menu_tick: penis_on_menu_tick,
+        on_wear_save: penis_on_wear_save,
+        on_menu_closed: penis_on_menu_closed,
+        on_live_model_changed: penis_on_live_model_changed,
+    }
+}
+
 // ------------------------------------------------------------------------------------------------ Panel descriptors
 
 pub fn areola_panel_desc() -> PanelDesc {
@@ -532,6 +702,17 @@ pub fn vulva_panel_desc() -> PanelDesc {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn penis_book_roundtrips_and_panel_is_jason_only() {
+        let v = PanelValue { rgb: [0x8c, 0x62, 0x46], sliders: [70, 40, 60] };
+        assert_eq!(parse_penis_book(&format_penis_book(&[(JASON_KEY, v)])), vec![(JASON_KEY, v)]);
+        let mut out = PanelTickOut::default();
+        penis_on_menu_tick(JASON_KEY, false, false, false, PanelValue::default(), false, PanelValue::default(), &mut out);
+        assert!(out.available);
+        penis_on_menu_tick(LUCIA_KEY, true, false, false, PanelValue::default(), false, PanelValue::default(), &mut out);
+        assert!(!out.available);
+    }
 
     #[test]
     fn areola_and_vulva_books_roundtrip() {

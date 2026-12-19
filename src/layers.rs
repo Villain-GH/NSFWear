@@ -121,9 +121,9 @@ const F: u8 = GENDER_FEMALE;
 const M: u8 = GENDER_MALE;
 use Group::{Genitals as GEN, PubicHair as PUB, UpperBody as UP};
 
-/// All 27 bare body layers: 6 female nipples, 5 male chest/body hair, 4 auto-match vulvas,
-/// 10 penises, 1 female pubic hair, 1 male pubic hair.
-pub const LAYERS: [Layer; 27] = [
+/// All 20 bare body layers: 6 female nipples, 5 male chest/body hair, 4 auto-match vulvas,
+/// 3 penis shapes, 1 female pubic hair, 1 male pubic hair.
+pub const LAYERS: [Layer; 20] = [
     // Female upper body: Auto-Match + 5 distinct game nipple tones
     layer_rec(0xc4a5_0ff5, F, UP, "Nipples (Match Body)", "Auto", "bodynipplesgen_fr1_000_regular_ws00_full", true),
     layer_rec(NIPPLES_FAIR, F, UP, "Nipples — Fair", "Fair", "bodynipplesgen_fr1_000_regular_ws00_full", false),
@@ -142,17 +142,11 @@ pub const LAYERS: [Layer; 27] = [
     layer_rec(VULVA_SHAPE_B, F, GEN, "Vulva — Shape B", "Shape B", "bodygenitalsgen_fr1_008_regular_ws00_full_alt_00", false),
     layer_rec(VULVA_SHAPE_C, F, GEN, "Vulva — Shape C", "Shape C", "bodygenitalsgen_fr1_008_regular_ws00_full_alt_01", false),
     layer_rec(VULVA_SHAPE_D, F, GEN, "Vulva — Shape D", "Shape D", "bodygenitalsgen_fr1_008_regular_ws00_full_alt_02", false),
-    // Male genitals: Auto-Match + all 3 shapes & 6 skin tones
-    layer_rec(0x7d49_e472, M, GEN, "Penis — Flaccid (Match Body)", "Own", "bodygenitalsgen_mr1_000_regular_ws00_full_alt_00", true),
+    // Male genitals: the 3 shapes; the skin tone is the Penis Tone panel (owner 12-18). The old tone cards'
+    // ids still resolve (penis_override) so saved looks keep working.
+    layer_rec(0x7d49_e472, M, GEN, "Penis — Flaccid", "Flaccid", "bodygenitalsgen_mr1_000_regular_ws00_full_alt_00", true),
     layer_rec(PENIS_FLACCID_ALT, M, GEN, "Penis — Flaccid (Alt Shape)", "Alt Shape", "bodygenitalsgen_mr1_000_regular_ws00_full", false),
-    layer_rec(0x1d30_f999, M, GEN, "Penis — Flaccid (Olive)", "Olive", "bodygenitalsgen_mr1_000_regular_ws00_full_alt_00", false),
-    layer_rec(PENIS_EXT_AUTO, M, GEN, "Penis — Extended (Match Body)", "Extended Auto", "bodygenitalsgen_mr1_000_regular_ws00_full_alt_01", false),
-    layer_rec(0x91a0_aa3b, M, GEN, "Penis — Extended (Light)", "Light", "bodygenitalsgen_mr1_000_regular_ws00_full_alt_01", false),
-    layer_rec(PENIS_EXT_FAIR, M, GEN, "Penis — Extended (Fair)", "Fair", "bodygenitalsgen_mr1_000_regular_ws00_full_alt_01", false),
-    layer_rec(PENIS_EXT_MEDIUM, M, GEN, "Penis — Extended (Medium)", "Medium", "bodygenitalsgen_mr1_000_regular_ws00_full_alt_01", false),
-    layer_rec(PENIS_EXT_OLIVE, M, GEN, "Penis — Extended (Olive)", "Olive", "bodygenitalsgen_mr1_000_regular_ws00_full_alt_01", false),
-    layer_rec(PENIS_EXT_DARK, M, GEN, "Penis — Extended (Dark Brown)", "Dark Brown", "bodygenitalsgen_mr1_000_regular_ws00_full_alt_01", false),
-    layer_rec(PENIS_EXT_DEEP, M, GEN, "Penis — Extended (Deep Brown)", "Deep Brown", "bodygenitalsgen_mr1_000_regular_ws00_full_alt_01", false),
+    layer_rec(PENIS_EXT_AUTO, M, GEN, "Penis — Extended", "Extended", "bodygenitalsgen_mr1_000_regular_ws00_full_alt_01", false),
     // Pubic hair
     layer_rec(0x1058_a252, F, PUB, "Pubic Hair", "Curly", "bodyhairgenitals_fr1_000_curly_thick_full", true),
     layer_rec(0x7697_8833, M, PUB, "Pubic Hair", "Curly", "genitalhairfull_mr1_000_curly_thick_full", true),
@@ -923,7 +917,7 @@ mod tests {
 
     #[test]
     fn layers_and_presets_counts_and_uniqueness() {
-        assert_eq!(LAYERS.len(), 27);
+        assert_eq!(LAYERS.len(), 20);
         assert_eq!(ITEMS_DESC.len(), 29);
         for (i, a) in LAYERS.iter().enumerate() {
             assert!(LAYERS[i + 1..].iter().all(|b| b.id != a.id));
