@@ -317,6 +317,9 @@ pub fn bare_group(id: u32) -> Option<Group> {
     if let Some(x) = layer(id) {
         return Some(x.group);
     }
+    if penis_override(id).is_some() {
+        return Some(Group::Genitals);
+    }
     if NPC_NIPPLE_IDS.contains(&id) {
         return Some(Group::UpperBody);
     }
@@ -588,6 +591,7 @@ pub fn worn_satisfies_item_rust(worn: &[u32], item: u32, live_skins: &[LiveSkinE
 
 // ------------------------------------------------------------------------------------------------ C-ABI callbacks
 
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
 pub extern "C" fn abi_gate(
     model: u64,
     name_ptr: *const u8,
@@ -630,6 +634,7 @@ pub extern "C" fn abi_fit_anchor(id: u32) -> u32 {
     fit_anchor(id)
 }
 
+#[allow(clippy::not_unsafe_ptr_arg_deref, clippy::too_many_arguments)]
 pub extern "C" fn abi_preset_look(
     preset: u32,
     body: u8,
@@ -714,6 +719,7 @@ pub extern "C" fn abi_preset_look(
     true
 }
 
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
 pub extern "C" fn abi_tab_strip_cat(cat_ptr: *const u8, cat_len: usize) -> bool {
     if cat_ptr.is_null() || cat_len == 0 {
         return false;
@@ -726,6 +732,7 @@ pub extern "C" fn abi_tab_strip_cat(cat_ptr: *const u8, cat_len: usize) -> bool 
         && !is_nsfw_category(c)
 }
 
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
 pub extern "C" fn abi_preview_strip_cat(
     preview_cat_ptr: *const u8,
     preview_cat_len: usize,
@@ -748,6 +755,7 @@ pub extern "C" fn abi_preview_strip_cat(
     }
 }
 
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
 pub extern "C" fn abi_category_view(cat_ptr: *const u8, cat_len: usize) -> u8 {
     if cat_ptr.is_null() || cat_len == 0 {
         return VIEW_NONE;
@@ -755,13 +763,14 @@ pub extern "C" fn abi_category_view(cat_ptr: *const u8, cat_len: usize) -> u8 {
     let bytes = unsafe { std::slice::from_raw_parts(cat_ptr, cat_len) };
     let Ok(c) = std::str::from_utf8(bytes) else { return VIEW_NONE };
     match c {
-        CAT_GENITALS | CAT_PUBIC | "Genitals" | "Pubic hair" | "Vulva Lips" => VIEW_PELVIS_CLOSE,
+        CAT_GENITALS | CAT_PUBIC | "Genitals" | "Pubic hair" | "Vulva Lips" | "Penis Tone" => VIEW_PELVIS_CLOSE,
         CAT_UPPER | "Upper body" | "Areola" => VIEW_UPPER,
         CAT_PRESETS | "Whole body" => VIEW_WHOLE,
         _ => VIEW_NONE,
     }
 }
 
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
 pub extern "C" fn abi_resolve_skin_item(
     item: u32,
     var: u32,
@@ -779,6 +788,7 @@ pub extern "C" fn abi_resolve_skin_item(
     true
 }
 
+#[allow(clippy::not_unsafe_ptr_arg_deref)]
 pub extern "C" fn abi_worn_satisfies_item(
     worn_ptr: *const u32,
     worn_len: usize,
@@ -800,6 +810,9 @@ pub extern "C" fn abi_worn_satisfies_item(
 }
 
 pub extern "C" fn abi_hide_under_clothes(id: u32, has_upper: bool, has_lower: bool) -> bool {
+    if has_lower && penis_override(id).is_some() {
+        return true;
+    }
     layer(id).is_some_and(|x| {
         (has_lower && x.group == Group::Genitals && x.gender == GENDER_MALE)
             || (has_upper && x.group == Group::UpperBody && x.gender == GENDER_FEMALE)
@@ -831,7 +844,7 @@ pub static CATEGORIES_DESC: [CategoryDesc; 4] = [
     },
 ];
 
-const fn build_items_desc() -> [ItemDesc; 29] {
+const fn build_items_desc() -> [ItemDesc; 2 + LAYERS.len()] {
     let mut out = [ItemDesc {
         id: 0,
         gender: GENDER_ANY,
@@ -841,7 +854,7 @@ const fn build_items_desc() -> [ItemDesc; 29] {
         name: StrSlice::EMPTY,
         variant: StrSlice::EMPTY,
         drawable: StrSlice::EMPTY,
-    }; 29];
+    }; 2 + LAYERS.len()];
     out[0] = ItemDesc {
         id: PRESET_BARBIE,
         gender: GENDER_ANY,
@@ -880,7 +893,7 @@ const fn build_items_desc() -> [ItemDesc; 29] {
     out
 }
 
-pub static ITEMS_DESC: [ItemDesc; 29] = build_items_desc();
+pub static ITEMS_DESC: [ItemDesc; 2 + LAYERS.len()] = build_items_desc();
 
 pub fn tab_desc() -> TabDesc {
     TabDesc {
@@ -918,7 +931,8 @@ mod tests {
     #[test]
     fn layers_and_presets_counts_and_uniqueness() {
         assert_eq!(LAYERS.len(), 20);
-        assert_eq!(ITEMS_DESC.len(), 29);
+        assert_eq!(ITEMS_DESC.len(), 2 + LAYERS.len());
+        assert!(ITEMS_DESC.iter().all(|item| item.id != 0));
         for (i, a) in LAYERS.iter().enumerate() {
             assert!(LAYERS[i + 1..].iter().all(|b| b.id != a.id));
             assert!(CHILD_ITEMS.binary_search(&a.id).is_err());
@@ -1065,5 +1079,50 @@ mod tests {
         assert!(look[..look_n].contains(&VULVA_ID));
         assert!(look[..look_n].contains(&0x1058_a252));
         assert_eq!(&stripped[..strip_n], &[0x1, 0x4940_0ca6]);
+    }
+
+    #[test]
+    fn legacy_penis_tone_ids_stay_protected_stripped_and_hidden() {
+        extern "C" fn empty_cat(_: *mut c_void, _: u32, _: *mut u8, _: usize) -> usize {
+            0
+        }
+        let legacy = [
+            0x1d30_f999,
+            0x91a0_aa3b,
+            PENIS_EXT_FAIR,
+            PENIS_EXT_MEDIUM,
+            PENIS_EXT_OLIVE,
+            PENIS_EXT_DARK,
+            PENIS_EXT_DEEP,
+        ];
+        for id in legacy {
+            assert_eq!(bare_group(id), Some(Group::Genitals), "bare_group for {id:08x}");
+            assert!(abi_is_protected_item(id), "protected for {id:08x}");
+            assert!(abi_hide_under_clothes(id, false, true), "hide under lower for {id:08x}");
+            assert!(!abi_hide_under_clothes(id, true, false), "do not hide under upper only for {id:08x}");
+
+            let base = [id];
+            let mut look = [0u32; 8];
+            let mut stripped = [0u32; 8];
+            let (mut look_n, mut strip_n) = (0usize, 0usize);
+            assert!(abi_preset_look(
+                PRESET_BARBIE,
+                GENDER_MALE,
+                base.as_ptr(),
+                base.len(),
+                std::ptr::null_mut(),
+                empty_cat,
+                look.as_mut_ptr(),
+                look.len(),
+                &mut look_n,
+                stripped.as_mut_ptr(),
+                stripped.len(),
+                &mut strip_n,
+            ));
+            assert_eq!(&look[..look_n], &[] as &[u32]);
+            assert_eq!(&stripped[..strip_n], &[id], "Barbie Doll must strip legacy {id:08x}");
+        }
+        let pt = "Penis Tone";
+        assert_eq!(abi_category_view(pt.as_ptr(), pt.len()), VIEW_PELVIS_CLOSE);
     }
 }

@@ -278,6 +278,7 @@ fn apply_areola(model: u64, val: Option<PanelValue>) {
     }
 }
 
+#[allow(clippy::not_unsafe_ptr_arg_deref, clippy::too_many_arguments)]
 pub extern "C" fn areola_on_menu_tick(
     target_model: u64,
     is_female: bool,
@@ -417,6 +418,7 @@ fn apply_vulva(val: Option<PanelValue>) {
     shaders::set_vulva(val.map(to_vulva_style), host_ref());
 }
 
+#[allow(clippy::not_unsafe_ptr_arg_deref, clippy::too_many_arguments)]
 pub extern "C" fn vulva_on_menu_tick(
     target_model: u64,
     is_female: bool,
@@ -431,9 +433,7 @@ pub extern "C" fn vulva_on_menu_tick(
     let mut res = PanelTickOut { available, ..PanelTickOut::default() };
 
     if !available {
-        if target_model == 0 {
-            VU_LAST_MODEL.store(0, Relaxed);
-        }
+        VU_LAST_MODEL.store(0, Relaxed);
         if !out.is_null() {
             unsafe { out.write(res) };
         }
@@ -547,6 +547,7 @@ fn apply_penis(val: Option<PanelValue>) {
     shaders::set_penis(val.map(to_penis_style), host_ref());
 }
 
+#[allow(clippy::not_unsafe_ptr_arg_deref, clippy::too_many_arguments)]
 pub extern "C" fn penis_on_menu_tick(
     target_model: u64,
     _is_female: bool,
@@ -560,33 +561,50 @@ pub extern "C" fn penis_on_menu_tick(
     // the sheets are Jason's (and any male wearing them): the panel edits Jason's book entry
     let available = target_model == JASON_KEY;
     let mut res = PanelTickOut { available, ..PanelTickOut::default() };
-    if available {
-        if PE_LAST_MODEL.swap(target_model, Relaxed) != target_model {
-            let loaded = entry_of(&read_penis_book(), target_model);
-            res.sync_ui = true;
-            res.loaded_has_value = loaded.is_some();
-            res.loaded_value = loaded.unwrap_or_default();
-            *PE_SHOWN.lock().unwrap_or_else(|e| e.into_inner()) = loaded;
-            if tex_enabled {
-                apply_penis(loaded);
-            }
-        }
-        let want = if ui_has_hover { Some(ui_hover) } else if ui_has_value { Some(ui_value) } else { None };
-        let shown = *PE_SHOWN.lock().unwrap_or_else(|e| e.into_inner());
-        let due = PE_LAST_AT.lock().map_or(true, |mut t| {
-            let ok = !t.is_some_and(|at| at.elapsed() < Duration::from_millis(100));
-            if ok {
-                *t = Some(Instant::now());
-            }
-            ok
-        });
-        if tex_enabled && want != shown && due {
-            *PE_SHOWN.lock().unwrap_or_else(|e| e.into_inner()) = want;
-            apply_penis(want);
-        }
-    } else if target_model == 0 {
+    if !available {
         PE_LAST_MODEL.store(0, Relaxed);
+        if !out.is_null() {
+            unsafe { out.write(res) };
+        }
+        return;
     }
+
+    if PE_LAST_MODEL.swap(target_model, Relaxed) != target_model {
+        let loaded = entry_of(&read_penis_book(), target_model);
+        res.sync_ui = true;
+        res.loaded_has_value = loaded.is_some();
+        res.loaded_value = loaded.unwrap_or_default();
+        *PE_SHOWN.lock().unwrap_or_else(|e| e.into_inner()) = loaded;
+        if tex_enabled {
+            apply_penis(loaded);
+        }
+        if !out.is_null() {
+            unsafe { out.write(res) };
+        }
+        return;
+    }
+
+    let want = if ui_has_hover { Some(ui_hover) } else if ui_has_value { Some(ui_value) } else { None };
+    if tex_enabled {
+        let shown = *PE_SHOWN.lock().unwrap_or_else(|e| e.into_inner());
+        if want != shown {
+            let throttle_ok = if let Ok(mut t) = PE_LAST_AT.lock() {
+                if t.is_some_and(|at| at.elapsed() < Duration::from_millis(100)) {
+                    false
+                } else {
+                    *t = Some(Instant::now());
+                    true
+                }
+            } else {
+                true
+            };
+            if throttle_ok {
+                *PE_SHOWN.lock().unwrap_or_else(|e| e.into_inner()) = want;
+                apply_penis(want);
+            }
+        }
+    }
+
     if !out.is_null() {
         unsafe { out.write(res) };
     }
@@ -739,5 +757,16 @@ mod tests {
         assert!(out.available);
         vulva_on_menu_tick(JASON_KEY, false, false, false, PanelValue::default(), false, PanelValue::default(), &mut out);
         assert!(!out.available, "vulva panel is female-only");
+
+        // Switching back after !available must resync UI (LAST_MODEL reset on !available)
+        vulva_on_menu_tick(LUCIA_KEY, true, false, false, PanelValue::default(), false, PanelValue::default(), &mut out);
+        assert!(out.available && out.sync_ui);
+
+        penis_on_menu_tick(JASON_KEY, false, false, false, PanelValue::default(), false, PanelValue::default(), &mut out);
+        assert!(out.available);
+        penis_on_menu_tick(LUCIA_KEY, true, false, false, PanelValue::default(), false, PanelValue::default(), &mut out);
+        assert!(!out.available);
+        penis_on_menu_tick(JASON_KEY, false, false, true, PENIS_DEFAULT, false, PanelValue::default(), &mut out);
+        assert!(out.available && out.sync_ui);
     }
 }

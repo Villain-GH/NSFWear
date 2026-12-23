@@ -50,7 +50,11 @@ pub unsafe extern "C" fn pengvin_mod_v1(
     _install: *mut c_void,
     _callbacks: *mut c_void,
 ) -> bool {
-    host.log("NSFWear 1.0.0 loaded — Villain Wear NSFW Add-on by Villain (https://github.com/Villain-GH)");
+    host.log(concat!(
+        "NSFWear ",
+        env!("CARGO_PKG_VERSION"),
+        " loaded — Villain Wear NSFW Add-on by Villain (https://github.com/Villain-GH)"
+    ));
     true
 }
 
@@ -122,6 +126,25 @@ pub unsafe extern "C" fn villain_wear_addon_v1(
     true
 }
 
+/// Villain Wear's worn-item update (`villain_wear_addon_worn_v1`): what the body on screen wears and the live skin
+/// children, so the lip colour follows the worn vulva shape.
+///
+/// # Safety
+/// `worn_ptr`/`live_ptr` point at `worn_len`/`live_len` valid entries for the duration of the call (or are null).
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn villain_wear_addon_worn_v1(
+    _model: u64,
+    worn_ptr: *const u32,
+    worn_len: usize,
+    live_ptr: *const abi::LiveSkinEntry,
+    live_len: usize,
+) {
+    let worn: &[u32] = if worn_ptr.is_null() { &[] } else { unsafe { std::slice::from_raw_parts(worn_ptr, worn_len) } };
+    let live: &[abi::LiveSkinEntry] =
+        if live_ptr.is_null() { &[] } else { unsafe { std::slice::from_raw_parts(live_ptr, live_len) } };
+    shaders::set_vulva_shape(layers::worn_vulva_shape(worn, live), customizers::host_ref());
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -153,7 +176,9 @@ mod tests {
         let d = unsafe { &*desc };
         let name = unsafe { d.tab_name.as_str() }.to_string();
         assert_eq!(d.categories_len, 4);
-        assert_eq!(d.items_len, 29);
+        assert_eq!(d.items_len, 2 + layers::LAYERS.len());
+        let items = unsafe { std::slice::from_raw_parts(d.items, d.items_len) };
+        assert!(items.iter().all(|it| it.id != 0), "catalog must not contain blank id == 0 items");
         assert_eq!(d.hidden_strip_ids_len, 3);
         assert!(d.unlock_extra_anims);
         RECORDED_TABS.lock().unwrap().push(name);
@@ -190,23 +215,4 @@ mod tests {
             vec!["Areola".to_string(), "Vulva Lips".to_string(), "Penis Tone".to_string()]
         );
     }
-}
-
-/// Villain Wear's worn-item update (`villain_wear_addon_worn_v1`): what the body on screen wears and the live skin
-/// children, so the lip colour follows the worn vulva shape.
-///
-/// # Safety
-/// `worn_ptr`/`live_ptr` point at `worn_len`/`live_len` valid entries for the duration of the call (or are null).
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn villain_wear_addon_worn_v1(
-    _model: u64,
-    worn_ptr: *const u32,
-    worn_len: usize,
-    live_ptr: *const abi::LiveSkinEntry,
-    live_len: usize,
-) {
-    let worn: &[u32] = if worn_ptr.is_null() { &[] } else { unsafe { std::slice::from_raw_parts(worn_ptr, worn_len) } };
-    let live: &[abi::LiveSkinEntry] =
-        if live_ptr.is_null() { &[] } else { unsafe { std::slice::from_raw_parts(live_ptr, live_len) } };
-    shaders::set_vulva_shape(layers::worn_vulva_shape(worn, live), customizers::host_ref());
 }

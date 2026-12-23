@@ -191,6 +191,7 @@ fn rgb_of(p: &[u8; 4]) -> [f32; 3] {
 }
 
 /// Paints seamless radial areola + raised nipple-tip pigment at both nipple UV0 centres.
+#[allow(clippy::too_many_arguments)]
 pub fn recolour_areola(
     rgba: &mut [[u8; 4]],
     w: usize,
