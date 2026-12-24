@@ -1,0 +1,7 @@
+name = "NSFWear"
+version = "0.2.2"
+author = "Villain (Villain-GH)"
+description = "Optional adult add-on for Villain Wear: an NSFW tab with bare body layers and customizers."
+library = "libnsfwear.so"
+requires = ["villain-wear"]
+enabled = false

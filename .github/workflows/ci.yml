@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # Debian 12 keeps the .so's glibc requirement low for PengVIn users on older distros.
+    container: rust:1.100.1-bookworm
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Toolchain (version from rust-toolchain.toml)
+        run: rustup toolchain install
+
+      - name: Tests
+        run: cargo test --release --locked
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Package
+        run: |
+          ver=$(sed -n 's/^version = "\(.*\)"/\1/p' mod.toml)
+          mkdir -p dist/NSFWear
+          cp target/release/libnsfwear.so mod.toml README.md LICENSE dist/NSFWear/
+          (cd dist && tar czf "NSFWear-v$ver-PengVIn.tar.gz" NSFWear && rm -r NSFWear)
+          (cd dist && sha256sum ./*.tar.gz | tee SHA256SUMS-PengVIn.txt)
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nsfwear-pengvin
+          path: dist/*
+
+  release:
+    # A v* tag makes a draft release with the PengVIn archive. Add nsfwear.dll and the notes, then publish.
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - uses: actions/checkout@v7
+        with:
+          path: src
+
+      - name: Tag matches mod.toml
+        run: |
+          test -f "dist/NSFWear-$GITHUB_REF_NAME-PengVIn.tar.gz" \
+            || { echo "tag $GITHUB_REF_NAME does not match the version in mod.toml"; exit 1; }
+
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --draft \
+            --title "NSFWear $GITHUB_REF_NAME" --notes "(write before publishing)"
+
+      - name: Values for the GTAHub entry
+        run: |
+          asset="NSFWear-$GITHUB_REF_NAME-PengVIn.tar.gz"
+          cat >> "$GITHUB_STEP_SUMMARY" <<VALUES
+              "version": "${GITHUB_REF_NAME#v}",
+              "requires": ["villain-wear"],
+              "prebuilt": {
+                "repo": "$GITHUB_REPOSITORY",
+                "tag": "$GITHUB_REF_NAME",
+                "asset": "$asset",
+                "sha256": "$(sha256sum "dist/$asset" | cut -d' ' -f1)",
+                "size": $(stat -c %s "dist/$asset")
+              }
+          VALUES
