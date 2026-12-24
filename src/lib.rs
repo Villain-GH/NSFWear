@@ -1,9 +1,9 @@
-//! NSFWear — Standalone drop-in NSFW add-on mod for Villain Wear / PengVIn.
+//! NSFWear — Standalone drop-in NSFW add-on mod for Villain Wear.
 //!
 //! Copyright (c) 2026 Villain (https://github.com/Villain-GH) — GPL-3.0-or-later.
 //!
-//! Install: from the PengVIn Launcher's Mods > Browse, or put a folder with `mod.toml` and `libnsfwear.so` into
-//! PengVIn's mods folder. Remove it to return Villain Wear to 100% SFW.
+//! Install: from Mods > Browse, or put a folder with `mod.toml` and `libnsfwear.so` into
+//! your mods folder. Remove it to return Villain Wear to 100% SFW.
 
 pub mod abi;
 pub mod customizers;

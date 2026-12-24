@@ -12,7 +12,7 @@
   <br>
   <img src="https://img.shields.io/badge/adults-only-1f1f2e?style=for-the-badge" alt="Adults only">
   <img src="https://img.shields.io/badge/needs-Villain%20Wear%200.2.2%2B-1f1f2e?style=for-the-badge" alt="Needs Villain Wear 0.2.2 or newer">
-  <img src="https://img.shields.io/badge/runs%20on-Windows%20%7C%20Linux%20(PengVIn)-1f1f2e?style=for-the-badge" alt="Runs on Windows and Linux (PengVIn)">
+  <img src="https://img.shields.io/badge/runs%20on-Windows%20%7C%20Linux-1f1f2e?style=for-the-badge" alt="Runs on Windows and Linux">
 </p>
 
 <p align="center"><b>
@@ -29,15 +29,15 @@
 
 NSFWear is an optional add-on for **[Villain Wear](https://github.com/Villain-GH/Villain-Wear)**. Villain Wear on its own is SFW: its modesty guard never leaves the preview bare. With NSFWear installed beside it, Villain Wear shows an NSFW tab with the add-on's layers and customizers, and a Settings row to switch them off again.
 
-- **Windows:** **`nsfwear.dll`**, beside `villain-wear.dll` in your launcher's `mods\` folder.
-- **Linux:** a native PengVIn mod, **`libnsfwear.so`** in its own folder. You switch it on in the PengVIn Launcher's **Mods** tab.
+- **Windows:** **`nsfwear.dll`**, beside `villain-wear.dll` in your `mods\` folder.
+- **Linux:** a native mod, **`libnsfwear.so`** in its own folder. You switch it on in the **Mods** tab.
 
 **Download** from the **[latest release](https://github.com/Villain-GH/NSFWear/releases/latest)**:
 
 | System | File |
 |---|---|
 | Windows | `nsfwear.dll` |
-| Linux (PengVIn) | `NSFWear-v<version>-PengVIn.tar.gz` |
+| Linux | `NSFWear-v<version>-Linux.tar.gz` |
 
 **Author:** Villain ([Villain-GH](https://github.com/Villain-GH))
 **License:** GNU General Public License v3.0 or later (`GPL-3.0-or-later`)
@@ -56,7 +56,7 @@ NSFWear is an optional add-on for **[Villain Wear](https://github.com/Villain-GH
 - **Penis Tone:** recolours the penis to any of 10 skin tones, with Intensity, Brightness and Shading sliders.
 - Each panel keeps its own pick. Picking a tone for the lips doesn't change the areola.
 
-The customizers recolour the game's textures as they load, through PengVIn's texture hook, so they are off on Windows.
+The customizers recolour the game's textures as they load. They work on Linux only.
 
 ### Moving characters
 Villain Wear's character files (Looks tab, Export) carry NSFWear's pieces and tones in an encoded block, out of the plain text. Importing the file on another install brings them back only where NSFWear is installed.
@@ -65,25 +65,25 @@ Villain Wear's character files (Looks tab, Export) carry NSFWear's pieces and to
 
 ### Windows
 1. Close the game.
-2. Put **`nsfwear.dll`** in the same folder as `villain-wear.dll` (your launcher's `mods\` folder).
+2. Put **`nsfwear.dll`** in the same folder as `villain-wear.dll` (your `mods\` folder).
 3. If Windows blocks it: right-click `nsfwear.dll`, choose **Properties** and tick **Unblock**.
 4. Start the game and open Villain Wear. The NSFW tab is there.
 
-### Linux (PengVIn)
+### Linux
 1. Close the title.
-2. In the PengVIn Launcher, open **Mods > Browse** and install NSFWear.
+2. Open **Mods > Browse** and install NSFWear.
 3. Switch NSFWear on in the **Mods** tab. Villain Wear has to be on too.
 4. Start the title.
 
-To install by hand instead, extract `NSFWear-v<version>-PengVIn.tar.gz` into your PengVIn mods folder (**Mods > Open folder** shows it), so you have `NSFWear/libnsfwear.so` and `NSFWear/mod.toml` in it. Before you switch to the version in **Browse**, delete that folder.
+To install by hand instead, extract `NSFWear-v<version>-Linux.tar.gz` into your mods folder (**Mods > Open folder** shows it), so you have `NSFWear/libnsfwear.so` and `NSFWear/mod.toml` in it. Before you switch to the version in **Browse**, delete that folder.
 
 ## Turning it off
 - **For now:** Villain Wear's **Settings** page has an **NSFW content** row while NSFWear is installed. Switching it off hides the NSFW tab and its layers.
-- **For good:** delete `nsfwear.dll` (Windows), or remove NSFWear or switch it off in the PengVIn Launcher's **Mods** tab (Linux). Villain Wear is SFW again.
+- **For good:** delete `nsfwear.dll` (Windows), or remove NSFWear or switch it off in the **Mods** tab (Linux). Villain Wear is SFW again.
 
 ## Troubleshooting
-- **No NSFW tab:** check that NSFWear sits beside Villain Wear and that Villain Wear is 0.2.2-alpha.5 or newer. On Linux, both have to be on in the Launcher's **Mods** tab. Villain Wear's log (`villain-wear.log`) says at start whether it loaded the add-on.
-- **Colours don't change on Windows:** expected. The customizers need PengVIn's texture hook.
+- **No NSFW tab:** check that NSFWear sits beside Villain Wear and that Villain Wear is 0.2.2-alpha.5 or newer. On Linux, both have to be on in the **Mods** tab. Villain Wear's log (`villain-wear.log`) says at start whether it loaded the add-on.
+- **Colours don't change on Windows:** expected. The customizers work on Linux only.
 - Report problems in [Issues](https://github.com/Villain-GH/NSFWear/issues) with your `villain-wear.log`.
 
 ## Build from source
@@ -91,6 +91,6 @@ To install by hand instead, extract `NSFWear-v<version>-PengVIn.tar.gz` into you
 cargo build --release                                  # Linux: target/release/libnsfwear.so
 cargo build --release --target x86_64-pc-windows-msvc  # Windows: nsfwear.dll (MSVC toolchain or an xwin sysroot)
 ```
-On Linux, put `libnsfwear.so` and `mod.toml` together in a `NSFWear` folder in your PengVIn mods folder.
+On Linux, put `libnsfwear.so` and `mod.toml` together in a `NSFWear` folder in your mods folder.
 
 <p align="right"><a href="#top">Back to top</a></p>

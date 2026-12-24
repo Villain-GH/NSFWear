@@ -4,7 +4,7 @@ version = "0.2.2"
 edition = "2024"
 license = "GPL-3.0-or-later"
 authors = ["Villain (https://github.com/Villain-GH)"]
-description = "NSFWear — standalone drop-in NSFW add-on mod for Villain Wear / PengVIn by Villain (Villain-GH)"
+description = "NSFWear: optional adult add-on for Villain Wear, by Villain (Villain-GH)"
 
 [lib]
 name = "nsfwear"

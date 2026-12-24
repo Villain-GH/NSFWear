@@ -16,7 +16,7 @@ defaults:
 jobs:
   build:
     runs-on: ubuntu-latest
-    # Debian 12 keeps the .so's glibc requirement low for PengVIn users on older distros.
+    # Debian 12 keeps the .so's glibc requirement low for players on older distros.
     container: rust:1.100.1-bookworm
     steps:
       - uses: actions/checkout@v7
@@ -66,15 +66,15 @@ jobs:
           mkdir -p dist/NSFWear
           cp target/release/libnsfwear.so mod.toml README.md LICENSE dist/NSFWear/
           cd dist
-          tar --sort=name --owner=0 --group=0 --numeric-owner -czf "NSFWear-v$VERSION-PengVIn.tar.gz" NSFWear
+          tar --sort=name --owner=0 --group=0 --numeric-owner -czf "NSFWear-v$VERSION-Linux.tar.gz" NSFWear
           rm -r NSFWear
-          sha256sum ./*.tar.gz | tee SHA256SUMS-PengVIn.txt
+          sha256sum ./*.tar.gz | tee SHA256SUMS-Linux.txt
 
       - name: Check the archive
         run: |
           python3 - <<'PY'
           import os, sys, tarfile
-          with tarfile.open(f"dist/NSFWear-v{os.environ['VERSION']}-PengVIn.tar.gz") as tar:
+          with tarfile.open(f"dist/NSFWear-v{os.environ['VERSION']}-Linux.tar.gz") as tar:
               files = tar.getmembers()
           wrong = [f.name for f in files if not (f.isfile() or f.isdir()) or f.uid or f.gid or f.uname or f.gname]
           if wrong:
@@ -86,11 +86,11 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: nsfwear-pengvin
+          name: nsfwear-linux
           path: dist/*
 
   release:
-    # A v* tag makes a draft release with the PengVIn archive. Add nsfwear.dll and the notes, then publish.
+    # A v* tag makes a draft release with the Linux archive. Add nsfwear.dll and the notes, then publish.
     if: github.ref_type == 'tag'
     needs: build
     runs-on: ubuntu-latest
@@ -100,7 +100,7 @@ jobs:
       attestations: write
     env:
       GH_TOKEN: ${{ github.token }}
-      ASSET: NSFWear-${{ github.ref_name }}-PengVIn.tar.gz
+      ASSET: NSFWear-${{ github.ref_name }}-Linux.tar.gz
     steps:
       - name: The tag has no release yet
         run: |
@@ -111,7 +111,7 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          name: nsfwear-pengvin
+          name: nsfwear-linux
           path: dist
 
       - name: Attest where the archive was built
@@ -123,7 +123,7 @@ jobs:
         run: |
           kind=()
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then kind=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" "dist/$ASSET" dist/SHA256SUMS-PengVIn.txt --repo "$GITHUB_REPOSITORY" \
+          gh release create "$GITHUB_REF_NAME" "dist/$ASSET" dist/SHA256SUMS-Linux.txt --repo "$GITHUB_REPOSITORY" \
             --draft --verify-tag "${kind[@]}" --title "NSFWear $GITHUB_REF_NAME" --notes "(write before publishing)"
 
       - name: Values for the GTAHub entry
