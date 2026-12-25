@@ -4,6 +4,8 @@
 
 <h3 align="center">The optional adult add-on for Villain Wear.<br>Bare body layers, genital cards, and areola, lip and penis tone customizers, as one drop-in file.</h3>
 
+<p align="center"><b>English</b> | <a href="README.tr.md">Türkçe</a></p>
+
 <p align="center">
   <a href="https://github.com/Villain-GH/NSFWear/releases/latest"><img src="https://img.shields.io/github/v/release/Villain-GH/NSFWear?style=for-the-badge&label=release&color=b91c1c" alt="Latest release"></a>
   <a href="https://github.com/Villain-GH/NSFWear/releases"><img src="https://img.shields.io/github/downloads/Villain-GH/NSFWear/total?style=for-the-badge&label=downloads&color=2f855a" alt="Downloads"></a>
